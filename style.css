@@ -303,3 +303,202 @@ html, body {
 #filter-result .eq-card__subtitle {
   margin-top: 0;
 }
+
+/* ---------- Visão por período ---------- */
+
+[hidden] { display: none !important; }
+
+.hotspot.no-data {
+  pointer-events: none;
+}
+
+/* equipamentos com alteração no período: véu claro e discreto, sem animação */
+.hotspot.changed {
+  background-color: #ffffff !important;
+  opacity: 0.26;
+}
+
+.hotspot.changed:hover,
+.hotspot.changed.active {
+  opacity: 0.42;
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.filter-tab {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 9px 6px 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.filter-tab:hover {
+  color: var(--text-strong);
+}
+
+.filter-tab.active {
+  color: var(--text-strong);
+  border-bottom-color: var(--accent);
+}
+
+.period-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.filter-field input[type="date"] {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-strong);
+  padding: 8px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: #fafbfc;
+  min-width: 0;
+}
+
+.period-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.period-chip {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: #f1f3f6;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+
+.period-chip:hover {
+  background: #e7ebf0;
+}
+
+.period-msg {
+  min-height: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.period-reset {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 2px 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.period-reset:hover {
+  text-decoration: underline;
+}
+
+.period-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 12px 9px 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 24, 29, 0.86);
+  color: #f2f4f7;
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 6px;
+  max-width: calc(100vw - 36px);
+}
+
+.period-banner.visible {
+  display: flex;
+}
+
+.period-banner__text {
+  font-weight: 700;
+}
+
+.period-banner__hint {
+  font-size: 12px;
+  color: #aab2bd;
+}
+
+.period-banner__btn {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f2f4f7;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 6px 13px;
+  cursor: pointer;
+}
+
+.period-banner__btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.eq-card__period {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--card-border);
+}
+
+.eq-card__period--changed {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.eq-card__empty {
+  padding: 4px 16px 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.period-apply {
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.period-apply:hover {
+  background: #2a6dac;
+}

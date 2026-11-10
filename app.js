@@ -87,7 +87,7 @@
     `;
   }
 
-  function buildCardHtml(card, cor) {
+  function buildCardHtml(card, cor, note) {
     return `
       <div class="eq-card">
         <div class="eq-card__head">
@@ -96,6 +96,7 @@
         </div>
         <div class="eq-card__subtitle">${card.tipoEstagio}</div>
         ${fieldsGridHtml(card)}
+        ${note || ""}
         <div class="eq-card__footer">
           <span>Última atualização</span>
           <strong>${card.data}</strong>
@@ -104,16 +105,22 @@
     `;
   }
 
+  // Visão atual: "atual" (último registro de cada equipamento, EQUIPAMENTOS) ou
+  // "periodo" (configuração vigente ao fim de um período, calculada abaixo).
+  const view = { modo: "atual", itens: {} };
+
+  // Itens do popup de um marcador na visão ativa. Cada item: { card, note, semRegistro }.
+  function itensDoMarcador(num) {
+    if (view.modo === "periodo") return view.itens[num] || [];
+    return (EQUIPAMENTOS[num] || []).map((card) => ({ card }));
+  }
+
   // Cria os hotspots (um <div> recortado no formato exato da peça, via clip-path).
-  // Marcadores cujo(s) unico(s) equipamento(s) estao "Desativado" na planilha
-  // ficam sem nenhum EQUIPAMENTOS[num] ativo (array vazio) — nesse caso o
-  // hotspot nao recebe listeners de hover, ou seja, o mouse passa por cima
-  // sem nenhuma reacao.
+  // Marcadores sem nenhum equipamento ativo na visão corrente (ex.: unico
+  // equipamento "Desativado") ficam com a classe "no-data": o mouse passa por
+  // cima sem nenhuma reacao.
   NUMEROS.forEach((num) => {
     const pos = POSICOES[num];
-    const cards = EQUIPAMENTOS[num] || [];
-    if (cards.length === 0) return;
-
     const box = bboxAndClip(pos.poly);
     const div = document.createElement("div");
     div.className = "hotspot";
@@ -127,6 +134,7 @@
     overlay.appendChild(div);
 
     div.addEventListener("mouseenter", (ev) => {
+      if (itensDoMarcador(num).length === 0) return;
       div.classList.add("active");
       renderPopup(num);
       popup.classList.add("visible");
@@ -139,10 +147,32 @@
     });
   });
 
+  function atualizarHotspots() {
+    overlay.querySelectorAll(".hotspot").forEach((el) => {
+      const itens = itensDoMarcador(el.dataset.num);
+      el.classList.toggle("no-data", itens.length === 0);
+      el.classList.toggle("changed", itens.some((it) => it.mudancas > 0));
+    });
+  }
+  atualizarHotspots();
+
   function renderPopup(num) {
-    const cards = EQUIPAMENTOS[num] || [];
     const cor = POSICOES[num].cor;
-    popupInner.innerHTML = cards.map((c) => buildCardHtml(c, cor)).join("");
+    popupInner.innerHTML = itensDoMarcador(num).map((it) => (
+      it.semRegistro ? buildSemRegistroHtml(it.nome, cor) : buildCardHtml(it.card, cor, it.note)
+    )).join("");
+  }
+
+  function buildSemRegistroHtml(nome, cor) {
+    return `
+      <div class="eq-card">
+        <div class="eq-card__head">
+          <span class="eq-card__dot" style="background:${cor}"></span>
+          <span class="eq-card__title">${nome}</span>
+        </div>
+        <div class="eq-card__empty">Sem registro na planilha até esta data</div>
+      </div>
+    `;
   }
 
   function positionPopup(ev) {
@@ -245,4 +275,172 @@
   if (NOMES_HISTORICO.length) {
     filterNome.value = NOMES_HISTORICO[0];
   }
+
+  // ---------------- Visão por período ----------------
+  //
+  // Regras (combinadas com o usuário):
+  //  - Para cada equipamento vale o ULTIMO registro com data <= fim do período
+  //    (se houve mais de uma alteração no período, vale a mais recente; se não
+  //    houve nenhuma, vale a anterior ao período, que continua valendo).
+  //  - Equipamento cujo registro vigente e "Desativado" nao participa da visão
+  //    por período (continua disponível no filtro por equipamento).
+  //  - Antes do primeiro registro do equipamento: "sem registro até esta data".
+  //  - Cada popup informa quantas alterações (registros) ocorreram no período.
+
+  function toTs(s) {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || "");
+    return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime() : null;
+  }
+  function fmtTs(t) {
+    const d = new Date(t);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+  function fmtIso(t) {
+    const d = new Date(t);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+  function isoToTs(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : null;
+  }
+
+  // nome -> [{ t, reg }] do mais recente para o mais antigo
+  const HIST_IDX = {};
+  Object.keys(HISTORICO).forEach((nome) => {
+    const arr = [];
+    HISTORICO[nome].forEach((reg) => {
+      const t = toTs(reg.data);
+      if (t !== null) arr.push({ t, reg });
+    });
+    arr.sort((a, b) => b.t - a.t);
+    HIST_IDX[nome] = arr;
+  });
+
+  function noteAlteracoes(n) {
+    if (n === 0) return `<div class="eq-card__period">Sem alterações no período</div>`;
+    const txt = n === 1 ? "1 alteração no período" : `${n} alterações no período`;
+    return `<div class="eq-card__period eq-card__period--changed">${txt}</div>`;
+  }
+
+  function calcularPeriodo(ini, fim) {
+    const porMarcador = {};
+    Object.keys(HISTORICO).forEach((nome) => {
+      const arr = HIST_IDX[nome];
+      const marcador = HISTORICO[nome][0].marcador;
+      const vigente = arr.find((x) => x.t <= fim);
+      let item;
+      if (vigente) {
+        if (vigente.reg.desativado) return;
+        const mudancas = arr.filter((x) => x.t >= ini && x.t <= fim).length;
+        item = { card: vigente.reg, mudancas, note: noteAlteracoes(mudancas) };
+      } else {
+        // sem registro ate a data final; ignora equipamento hoje desativado
+        const maisRecente = arr[0] || { reg: HISTORICO[nome][0] };
+        if (maisRecente.reg.desativado) return;
+        item = { semRegistro: true, nome, mudancas: 0 };
+      }
+      (porMarcador[marcador] = porMarcador[marcador] || []).push({ nome, ...item });
+    });
+    Object.keys(porMarcador).forEach((k) => porMarcador[k].sort((a, b) => a.nome.localeCompare(b.nome)));
+    return porMarcador;
+  }
+
+  // ---- UI ----
+  const tabs = document.querySelectorAll(".filter-tab");
+  const paneEquip = document.getElementById("pane-equip");
+  const panePeriodo = document.getElementById("pane-periodo");
+  const periodIni = document.getElementById("period-ini");
+  const periodFim = document.getElementById("period-fim");
+  const periodMsg = document.getElementById("period-msg");
+  const periodBanner = document.getElementById("period-banner");
+  const periodBannerText = document.getElementById("period-banner-text");
+  const periodBannerHint = document.getElementById("period-banner-hint");
+  const periodApply = document.getElementById("period-apply");
+  const periodClear = document.getElementById("period-clear");
+
+  tabs.forEach((tab) => tab.addEventListener("click", () => {
+    tabs.forEach((t) => t.classList.toggle("active", t === tab));
+    const periodo = tab.dataset.tab === "periodo";
+    paneEquip.hidden = periodo;
+    panePeriodo.hidden = !periodo;
+    if (periodo) clearHighlight();
+    else renderFiltro();
+  }));
+
+  function aplicarPeriodo() {
+    const ini = isoToTs(periodIni.value);
+    const fim = isoToTs(periodFim.value);
+    if (ini === null || fim === null) {
+      periodMsg.textContent = "Escolha as duas datas ou use um atalho.";
+      return;
+    }
+    if (ini > fim) {
+      periodMsg.textContent = "A data inicial é maior que a final.";
+      return;
+    }
+    view.modo = "periodo";
+    view.itens = calcularPeriodo(ini, fim);
+    atualizarHotspots();
+    popup.classList.remove("visible");
+
+    const alterados = new Set();
+    Object.keys(view.itens).forEach((k) => view.itens[k].forEach((it) => { if (it.mudancas > 0) alterados.add(it.nome); }));
+    const total = new Set();
+    Object.keys(view.itens).forEach((k) => view.itens[k].forEach((it) => { if (!it.semRegistro) total.add(it.nome); }));
+    periodMsg.textContent = "";
+    periodBannerHint.textContent = alterados.size === 0
+      ? "Nenhum equipamento teve alteração no período"
+      : `${alterados.size} de ${total.size} equipamentos com alteração (destacados)`;
+
+    const rotulo = ini === fim ? fmtTs(ini) : `${fmtTs(ini)} a ${fmtTs(fim)}`;
+    periodBannerText.textContent = `Visualizando ${rotulo}`;
+    periodBanner.classList.add("visible");
+
+    // aplicado: fecha o painel e mantém o filtro ativo (aviso no rodapé)
+    filterPanel.classList.remove("open");
+    clearHighlight();
+  }
+
+  function voltarAoAtual() {
+    view.modo = "atual";
+    view.itens = {};
+    atualizarHotspots();
+    popup.classList.remove("visible");
+    periodBanner.classList.remove("visible");
+    periodMsg.textContent = "";
+  }
+
+  periodApply.addEventListener("click", aplicarPeriodo);
+  [periodIni, periodFim].forEach((el) => {
+    el.addEventListener("change", () => { periodMsg.textContent = ""; });
+    el.addEventListener("keydown", (ev) => { if (ev.key === "Enter") aplicarPeriodo(); });
+  });
+  periodClear.addEventListener("click", voltarAoAtual);
+  document.getElementById("period-reset").addEventListener("click", () => {
+    periodIni.value = "";
+    periodFim.value = "";
+    voltarAoAtual();
+  });
+
+  function hojeTs() {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  }
+  const ATALHOS = {
+    "7d": () => { const h = hojeTs(); return [h - 6 * 86400000, h]; },
+    "30d": () => { const h = hojeTs(); return [h - 29 * 86400000, h]; },
+    "mes": () => { const d = new Date(); return [new Date(d.getFullYear(), d.getMonth(), 1).getTime(), hojeTs()]; },
+    "mes-ant": () => {
+      const d = new Date();
+      return [new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(), new Date(d.getFullYear(), d.getMonth(), 0).getTime()];
+    },
+  };
+  document.querySelectorAll(".period-chip").forEach((chip) => chip.addEventListener("click", () => {
+    const [a, b] = ATALHOS[chip.dataset.atalho]();
+    periodIni.value = fmtIso(a);
+    periodFim.value = fmtIso(b);
+    periodMsg.textContent = "";
+  }));
 })();

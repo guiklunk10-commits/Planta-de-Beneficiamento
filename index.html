@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Planta de Beneficiamento — Vila Rica</title>
-<link rel="stylesheet" href="style.css?v=202611060920">
+<link rel="stylesheet" href="style.css?v=202611101118">
 </head>
 <body>
   <div class="stage">
     <div class="frame" id="frame">
-      <img src="planta.jpeg?v=202611060920" alt="Planta de Beneficiamento" id="planta-img" draggable="false">
+      <img src="planta.jpeg?v=202611101118" alt="Planta de Beneficiamento" id="planta-img" draggable="false">
       <div id="overlay"></div>
     </div>
   </div>
@@ -28,21 +28,56 @@
       <span>Configurações anteriores</span>
       <button class="filter-panel__close" id="filter-close" title="Fechar">&times;</button>
     </div>
-    <div class="filter-panel__body">
-      <label class="filter-field">
-        <span>Equipamento</span>
-        <select id="filter-nome" autocomplete="off"></select>
-      </label>
-      <label class="filter-field">
-        <span>Data</span>
-        <select id="filter-data" autocomplete="off"></select>
-      </label>
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-tab="equip" type="button">Por equipamento</button>
+      <button class="filter-tab" data-tab="periodo" type="button">Por período</button>
     </div>
-    <div id="filter-result"></div>
+    <div id="pane-equip">
+      <div class="filter-panel__body">
+        <label class="filter-field">
+          <span>Equipamento</span>
+          <select id="filter-nome" autocomplete="off"></select>
+        </label>
+        <label class="filter-field">
+          <span>Data</span>
+          <select id="filter-data" autocomplete="off"></select>
+        </label>
+      </div>
+      <div id="filter-result"></div>
+    </div>
+    <div id="pane-periodo" hidden>
+      <div class="filter-panel__body">
+        <div class="period-dates">
+          <label class="filter-field">
+            <span>De</span>
+            <input type="date" id="period-ini" autocomplete="off">
+          </label>
+          <label class="filter-field">
+            <span>Até</span>
+            <input type="date" id="period-fim" autocomplete="off">
+          </label>
+        </div>
+        <div class="period-chips">
+          <button class="period-chip" data-atalho="7d" type="button">Últimos 7 dias</button>
+          <button class="period-chip" data-atalho="30d" type="button">Últimos 30 dias</button>
+          <button class="period-chip" data-atalho="mes" type="button">Este mês</button>
+          <button class="period-chip" data-atalho="mes-ant" type="button">Mês passado</button>
+        </div>
+        <div class="period-msg" id="period-msg"></div>
+        <button class="period-apply" id="period-apply" type="button">Aplicar</button>
+        <button class="period-reset" id="period-reset" type="button">Limpar e voltar ao atual</button>
+      </div>
+    </div>
   </div>
 
-  <script src="positions.js?v=202611060920"></script>
-  <script src="data.js?v=202611060920"></script>
-  <script src="app.js?v=202611060920"></script>
+  <div class="period-banner" id="period-banner">
+    <span class="period-banner__text" id="period-banner-text"></span>
+    <span class="period-banner__hint" id="period-banner-hint"></span>
+    <button class="period-banner__btn" id="period-clear" type="button">Voltar ao atual</button>
+  </div>
+
+  <script src="positions.js?v=202611101118"></script>
+  <script src="data.js?v=202611101118"></script>
+  <script src="app.js?v=202611101118"></script>
 </body>
 </html>
