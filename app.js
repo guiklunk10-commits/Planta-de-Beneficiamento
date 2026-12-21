@@ -132,23 +132,28 @@
     div.style.clipPath = box.clipPath;
     div.style.backgroundColor = pos.cor;
     overlay.appendChild(div);
+    attachHover(div, num);
+  });
 
-    div.addEventListener("mouseenter", (ev) => {
+  // popup ao passar o mouse: usado pelos hotspots da foto e pelos nós do esquema
+  function attachHover(el, num) {
+    el.addEventListener("mouseenter", (ev) => {
       if (itensDoMarcador(num).length === 0) return;
-      div.classList.add("active");
+      el.classList.add("active");
       renderPopup(num);
       popup.classList.add("visible");
       positionPopup(ev);
     });
-    div.addEventListener("mousemove", (ev) => positionPopup(ev));
-    div.addEventListener("mouseleave", () => {
-      div.classList.remove("active");
+    el.addEventListener("mousemove", (ev) => positionPopup(ev));
+    el.addEventListener("mouseleave", () => {
+      el.classList.remove("active");
       popup.classList.remove("visible");
     });
-  });
+  }
 
+  // atualiza hotspots (foto) e nós (esquema) conforme a visão ativa
   function atualizarHotspots() {
-    overlay.querySelectorAll(".hotspot").forEach((el) => {
+    frame.querySelectorAll(".hotspot, .esq-node[data-num]").forEach((el) => {
       const itens = itensDoMarcador(el.dataset.num);
       el.classList.toggle("no-data", itens.length === 0);
       el.classList.toggle("changed", itens.some((it) => it.mudancas > 0));
@@ -216,8 +221,7 @@
   });
 
   function clearHighlight() {
-    const prev = overlay.querySelector(".hotspot.filter-highlight");
-    if (prev) prev.classList.remove("filter-highlight");
+    frame.querySelectorAll(".filter-highlight").forEach((el) => el.classList.remove("filter-highlight"));
   }
 
   function populateDatas(nome) {
@@ -243,8 +247,7 @@
     }
     const cor = POSICOES[reg.marcador] ? POSICOES[reg.marcador].cor : "#999";
     filterResult.innerHTML = buildCardHtml(reg, cor);
-    const el = overlay.querySelector(`.hotspot[data-num="${reg.marcador}"]`);
-    if (el) el.classList.add("filter-highlight");
+    frame.querySelectorAll(`[data-num="${reg.marcador}"]`).forEach((el) => el.classList.add("filter-highlight"));
   }
 
   filterNome.addEventListener("change", () => {
@@ -381,6 +384,7 @@
       return;
     }
     view.modo = "periodo";
+    view.fim = fim;
     view.itens = calcularPeriodo(ini, fim);
     atualizarHotspots();
     popup.classList.remove("visible");
@@ -405,6 +409,7 @@
 
   function voltarAoAtual() {
     view.modo = "atual";
+    view.fim = null;
     view.itens = {};
     atualizarHotspots();
     popup.classList.remove("visible");
@@ -443,4 +448,199 @@
     periodFim.value = fmtIso(b);
     periodMsg.textContent = "";
   }));
+
+  // ---------------- Visão em esquema (fluxo desenhado) ----------------
+  //
+  // Segunda forma de ver a planta: o fluxo redesenhado como diagrama (nós e
+  // fluxos de ESQUEMA, em esquema.js), com a foto aérea esmaecida ao fundo.
+  // Os nós dos equipamentos usam os mesmos popups, filtros e período da foto.
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const VB_W = 3507, VB_H = 2480;             // mesmo sistema de coordenadas da planta.jpeg
+  const esqSvg = document.getElementById("esquema-svg");
+  const COR = { britador: "#c2571a", peneira: "#1f6290", fluxo: "#47525e" };
+  const RAIO = { britador: 62, peneira: 62, comando: 70, juncao: 26, pilha: 26, ponto: 0 };
+
+  function svgEl(nome, attrs, pai) {
+    const e = document.createElementNS(SVG_NS, nome);
+    Object.keys(attrs || {}).forEach((k) => e.setAttribute(k, attrs[k]));
+    if (pai) pai.appendChild(e);
+    return e;
+  }
+
+  // ---- popup das pilhas (material + origem) ----
+  function pilhaOrigens(idPilha) {
+    const nome = {}, placa = {};
+    ESQUEMA.nos.forEach((n) => { nome[n.id] = n.rotulo; placa[n.id] = n.placa; });
+    return ESQUEMA.fluxos.filter(([, b]) => b === idPilha).map(([a]) => {
+      if (/^\d\d$/.test(a)) return `${a} - ${nome[a]}`;            // equipamento
+      if (placa[a]) return `Pilha ${String(placa[a]).padStart(2, "0")}`; // outra pilha / ponto de transferência
+      return null;                                                  // ponto sem nome (início de esteira curta)
+    }).filter(Boolean);
+  }
+
+  // material vigente da pilha: último registro da aba Correias com data <= fim do período
+  // (sem período ativo, o mais recente). Registro sem data vale desde sempre.
+  function pilhaMaterial(placa) {
+    const regs = (typeof MATERIAIS !== "undefined" && MATERIAIS[String(placa)]) || [];
+    const limite = view.modo === "periodo" && view.fim ? view.fim : Infinity;
+    return regs.find((r) => { const t = toTs(r.data); return t === null || t <= limite; }) || null;
+  }
+
+  function buildPilhaHtml(n) {
+    const mat = pilhaMaterial(n.placa);
+    const origens = pilhaOrigens(n.id);
+    const titulo = `Pilha ${String(n.placa).padStart(2, "0")}`;
+    return `
+      <div class="eq-card">
+        <div class="eq-card__head">
+          <span class="eq-card__dot" style="background:#8a949f;border-radius:50%"></span>
+          <span class="eq-card__title">${titulo}</span>
+        </div>
+        <div class="eq-card__grid eq-card__grid--single">
+          <div class="eq-card__cell">
+            <div class="eq-card__cell-label">Material</div>
+            ${mat && mat.material ? deckValueHtml(mat.material) : '<div class="eq-card__cell-value eq-card__cell-value--vazio">—</div>'}
+          </div>
+        </div>
+        <div class="eq-card__origem"><span>Origem</span><strong>${origens.join(" · ") || "—"}</strong></div>
+        ${mat && mat.placa ? `<div class="eq-card__origem"><span>Nº da placa</span><strong>${mat.placa}</strong></div>` : ""}
+        ${mat && mat.data !== "-" ? `<div class="eq-card__footer"><span>Última atualização</span><strong>${mat.data}</strong></div>` : ""}
+      </div>
+    `;
+  }
+
+  function attachHoverPilha(el, n) {
+    el.addEventListener("mouseenter", (ev) => {
+      el.classList.add("active");
+      popupInner.innerHTML = buildPilhaHtml(n);
+      popup.classList.add("visible");
+      positionPopup(ev);
+    });
+    el.addEventListener("mousemove", (ev) => positionPopup(ev));
+    el.addEventListener("mouseleave", () => {
+      el.classList.remove("active");
+      popup.classList.remove("visible");
+    });
+  }
+
+  function desenharEsquema() {
+    const nos = {};
+    ESQUEMA.nos.forEach((n) => { nos[n.id] = { ...n, px: n.x / 100 * VB_W, py: n.y / 100 * VB_H }; });
+
+    const gFluxos = svgEl("g", { class: "esq-fluxos" }, esqSvg);
+    const existe = new Set(ESQUEMA.fluxos.map(([a, b]) => `${a}>${b}`));
+    ESQUEMA.fluxos.forEach(([a, b, via]) => {
+      const A = nos[a], B = nos[b];
+      if (via && via.length) {
+        // esteira com desvio: passa por pontos intermediários (em % da imagem) para não cobrir outros nós
+        const P = [[A.px, A.py], ...via.map(([x, y]) => [x / 100 * VB_W, y / 100 * VB_H]), [B.px, B.py]];
+        const dir = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
+        const d0 = dir(P[0], P[1]), dn = dir(P[P.length - 2], P[P.length - 1]);
+        const ra = RAIO[A.tipo] || 0, rb = RAIO[B.tipo] || 0;
+        P[0] = [P[0][0] + d0[0] * ra, P[0][1] + d0[1] * ra];
+        P[P.length - 1] = [P[P.length - 1][0] - dn[0] * rb, P[P.length - 1][1] - dn[1] * rb];
+        svgEl("polyline", { points: P.map((p) => p.join(",")).join(" "), fill: "none", stroke: COR.fluxo, "stroke-width": 9, "stroke-linecap": "round", "stroke-linejoin": "round" }, gFluxos);
+        const mx = (P[P.length - 2][0] + P[P.length - 1][0]) / 2, my = (P[P.length - 2][1] + P[P.length - 1][1]) / 2, h = 40, w = 24;
+        const [ux, uy] = dn;
+        const pts = [[mx + ux * h, my + uy * h], [mx - ux * h * 0.2 - uy * w, my - uy * h * 0.2 + ux * w], [mx - ux * h * 0.2 + uy * w, my - uy * h * 0.2 - ux * w]];
+        svgEl("polygon", { points: pts.map((p) => p.join(",")).join(" "), fill: COR.fluxo }, gFluxos);
+        return;
+      }
+      const dx = B.px - A.px, dy = B.py - A.py, len = Math.hypot(dx, dy);
+      if (!len) return;
+      const ux = dx / len, uy = dy / len;
+      const ra = RAIO[A.tipo] || 0, rb = RAIO[B.tipo] || 0;
+      // onde ha retorno (A->B e B->A), cada sentido vira uma linha própria, lado a lado
+      const off = existe.has(`${b}>${a}`) ? 26 : 0;
+      const ox = -uy * off, oy = ux * off;
+      const x1 = A.px + ux * ra + ox, y1 = A.py + uy * ra + oy, x2 = B.px - ux * rb + ox, y2 = B.py - uy * rb + oy;
+      svgEl("line", { x1, y1, x2, y2, stroke: COR.fluxo, "stroke-width": 9, "stroke-linecap": "round" }, gFluxos);
+      // seta no meio do trecho, apontando o sentido do fluxo
+      const t = 0.56, mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t, h = 40, w = 24;
+      const pts = [[mx + ux * h, my + uy * h], [mx - ux * h * 0.2 - uy * w, my - uy * h * 0.2 + ux * w], [mx - ux * h * 0.2 + uy * w, my - uy * h * 0.2 - ux * w]];
+      svgEl("polygon", { points: pts.map((p) => p.join(",")).join(" "), fill: COR.fluxo }, gFluxos);
+    });
+
+    const gNos = svgEl("g", { class: "esq-nos" }, esqSvg);
+    ESQUEMA.nos.forEach((n0) => {
+      const n = nos[n0.id];
+      if (n.tipo === "ponto") return;
+      const eqNum = (n.tipo === "britador" || n.tipo === "peneira") ? n.id : null;
+      const g = svgEl("g", { class: `esq-node esq-${n.tipo}`, transform: `translate(${n.px} ${n.py})` }, gNos);
+      if (eqNum) g.dataset.num = eqNum;
+
+      if (n.tipo === "pilha") {
+        svgEl("circle", { r: 62, fill: "none", stroke: "rgba(71,82,94,0.32)", "stroke-width": 12, class: "esq-pilha-anel" }, g);
+        svgEl("circle", { r: 26, fill: "#fff", stroke: COR.fluxo, "stroke-width": 9 }, g);
+        svgEl("circle", { r: 76, fill: "transparent" }, g);   // área de passagem do mouse, maior que o desenho
+        g.classList.add("esq-pilha");
+        attachHoverPilha(g, n);
+        return;
+      }
+      if (n.tipo === "juncao") {
+        // ponto de transferência: também é uma pilha (de onde sai outra esteira); mesmo popup
+        svgEl("circle", { r: 62, fill: "none", stroke: "rgba(71,82,94,0.32)", "stroke-width": 12, class: "esq-pilha-anel" }, g);
+        svgEl("circle", { r: 26, fill: "#fff", stroke: COR.fluxo, "stroke-width": 9, class: "esq-juncao-ponto" }, g);
+        svgEl("circle", { r: 76, fill: "transparent" }, g);
+        g.classList.add("esq-pilha");
+        attachHoverPilha(g, n);
+        return;
+      }
+      if (n.tipo === "comando") {
+        svgEl("rect", { x: -78, y: -34, width: 156, height: 68, rx: 12, fill: "#fff", stroke: COR.fluxo, "stroke-width": 7 }, g);
+        svgEl("text", { y: 17, "text-anchor": "middle", class: "esq-txt-cmd" }, g).textContent = n.rotulo;
+        return;
+      }
+      // britador / peneira: halo (aparece quando o equipamento mudou no período), forma e número
+      svgEl("ellipse", { class: "esq-halo", rx: 100, ry: 82 }, g);
+      if (n.tipo === "britador") {
+        svgEl("rect", { x: -54, y: -42, width: 108, height: 84, rx: 16, fill: COR.britador, stroke: "#fff", "stroke-width": 8 }, g);
+      } else {
+        svgEl("ellipse", { rx: 60, ry: 46, fill: COR.peneira, stroke: "#fff", "stroke-width": 8 }, g);
+      }
+      svgEl("text", { y: 17, "text-anchor": "middle", class: "esq-txt-num" }, g).textContent = n.id;
+      svgEl("text", { y: 112, "text-anchor": "middle", class: "esq-txt-rot" }, g).textContent = n.rotulo;
+      attachHover(g, eqNum);
+    });
+    atualizarHotspots();
+  }
+  desenharEsquema();
+
+  // ---- marcadores das pilhas na foto aérea: bolinha discreta, só popup ao passar o mouse ----
+  function desenharPilhasFoto() {
+    const porPlaca = {};
+    ESQUEMA.nos.forEach((n) => { if (n.placa) porPlaca[n.placa] = n; });
+    Object.keys(PILHAS_FOTO).forEach((k) => {
+      const n = porPlaca[k];
+      if (!n) return;
+      PILHAS_FOTO[k].forEach(([x, y]) => {
+        const el = document.createElement("div");
+        el.className = "pilha-foto";
+        el.style.left = `${x}%`;
+        el.style.top = `${y}%`;
+        attachHoverPilha(el, n);
+        overlay.appendChild(el);
+      });
+    });
+  }
+  desenharPilhasFoto();
+
+  // ---- alternância Foto aérea / Esquema ----
+  const btnVisao = document.querySelectorAll(".view-btn");
+  const fundoChk = document.getElementById("esq-fundo-chk");
+  const esqLegenda = document.getElementById("esq-legenda");
+
+  function definirVisao(modo) {
+    const esquema = modo === "esquema";
+    frame.classList.toggle("modo-esquema", esquema);
+    btnVisao.forEach((b) => b.classList.toggle("active", b.dataset.visao === modo));
+    esqLegenda.hidden = !esquema;
+    popup.classList.remove("visible");
+  }
+  btnVisao.forEach((b) => b.addEventListener("click", () => definirVisao(b.dataset.visao)));
+  fundoChk.addEventListener("change", () => frame.classList.toggle("sem-fundo", !fundoChk.checked));
+
+  // a página sempre abre no esquema; a foto aérea é a outra opção no alternador
+  definirVisao("esquema");
 })();

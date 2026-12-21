@@ -1285,3 +1285,146 @@ const HISTORICO = {
     }
   ]
 };
+// MATERIAIS: aba Correias (Pilha -> material/nº da placa, mais recente primeiro); usado nos popups das pilhas do esquema.
+const MATERIAIS = {
+  "1": [
+    {
+      "material": "Rachão",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "2": [
+    {
+      "material": "Pó de brita",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "3": [
+    {
+      "material": "Pulmão",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "4": [
+    {
+      "material": "Areia Industrial",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "5": [
+    {
+      "material": "3/8 ou Brita 0",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "6": [
+    {
+      "material": "7/8 ou Brita 1",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "7": [
+    {
+      "material": "Pulmão 4\"",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "8": [
+    {
+      "material": "Desligada",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "10": [
+    {
+      "material": "Pedrisco",
+      "placa": "16",
+      "data": "-"
+    }
+  ],
+  "11": [
+    {
+      "material": "Pó de brita",
+      "placa": "15",
+      "data": "-"
+    }
+  ],
+  "13": [
+    {
+      "material": "Brita 2",
+      "placa": "5",
+      "data": "-"
+    }
+  ],
+  "14": [
+    {
+      "material": "Brita 0",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "15": [
+    {
+      "material": "Brita 2",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "16": [
+    {
+      "material": "Granilha",
+      "placa": "10",
+      "data": "-"
+    }
+  ],
+  "17": [
+    {
+      "material": "Areia",
+      "placa": "12",
+      "data": "-"
+    }
+  ],
+  "18": [
+    {
+      "material": "Filler",
+      "placa": "13",
+      "data": "-"
+    }
+  ],
+  "20": [
+    {
+      "material": "Brita 0",
+      "placa": "9",
+      "data": "-"
+    }
+  ],
+  "21": [
+    {
+      "material": "Brita 1",
+      "placa": "8",
+      "data": "-"
+    }
+  ],
+  "22": [
+    {
+      "material": "Pulmão",
+      "placa": null,
+      "data": "-"
+    }
+  ],
+  "23": [
+    {
+      "material": "Areia",
+      "placa": null,
+      "data": "-"
+    }
+  ]
+};
