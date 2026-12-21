@@ -581,7 +581,7 @@ html, body {
 }
 
 .esq-txt-cmd {
-  font: 700 38px "Segoe UI", Inter, Roboto, Arial, sans-serif;
+  font: 700 44px "Segoe UI", Inter, Roboto, Arial, sans-serif;
   fill: #3b4550;
   pointer-events: none;
 }

@@ -530,7 +530,7 @@
 
     const gFluxos = svgEl("g", { class: "esq-fluxos" }, esqSvg);
     const existe = new Set(ESQUEMA.fluxos.map(([a, b]) => `${a}>${b}`));
-    ESQUEMA.fluxos.forEach(([a, b, via]) => {
+    ESQUEMA.fluxos.forEach(([a, b, via, tSeta]) => {
       const A = nos[a], B = nos[b];
       if (via && via.length) {
         // esteira com desvio: passa por pontos intermediários (em % da imagem) para não cobrir outros nós
@@ -557,7 +557,7 @@
       const x1 = A.px + ux * ra + ox, y1 = A.py + uy * ra + oy, x2 = B.px - ux * rb + ox, y2 = B.py - uy * rb + oy;
       svgEl("line", { x1, y1, x2, y2, stroke: COR.fluxo, "stroke-width": 9, "stroke-linecap": "round" }, gFluxos);
       // seta no meio do trecho, apontando o sentido do fluxo
-      const t = 0.56, mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t, h = 40, w = 24;
+      const t = tSeta || 0.56, mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t, h = 40, w = 24;
       const pts = [[mx + ux * h, my + uy * h], [mx - ux * h * 0.2 - uy * w, my - uy * h * 0.2 + ux * w], [mx - ux * h * 0.2 + uy * w, my - uy * h * 0.2 - ux * w]];
       svgEl("polygon", { points: pts.map((p) => p.join(",")).join(" "), fill: COR.fluxo }, gFluxos);
     });
@@ -588,8 +588,8 @@
         return;
       }
       if (n.tipo === "comando") {
-        svgEl("rect", { x: -78, y: -34, width: 156, height: 68, rx: 12, fill: "#fff", stroke: COR.fluxo, "stroke-width": 7 }, g);
-        svgEl("text", { y: 17, "text-anchor": "middle", class: "esq-txt-cmd" }, g).textContent = n.rotulo;
+        svgEl("rect", { x: -76, y: -33, width: 152, height: 66, rx: 11, fill: "#fff", stroke: COR.fluxo, "stroke-width": 6 }, g);
+        svgEl("text", { y: 16, "text-anchor": "middle", class: "esq-txt-cmd" }, g).textContent = n.rotulo;
         return;
       }
       // britador / peneira: halo (aparece quando o equipamento mudou no período), forma e número
