@@ -474,38 +474,69 @@
     ESQUEMA.nos.forEach((n) => { nome[n.id] = n.rotulo; placa[n.id] = n.placa; });
     return ESQUEMA.fluxos.filter(([, b]) => b === idPilha).map(([a]) => {
       if (/^\d\d$/.test(a)) return `${a} - ${nome[a]}`;            // equipamento
-      if (placa[a]) return `Pilha ${String(placa[a]).padStart(2, "0")}`; // outra pilha / ponto de transferência
+      if (placa[a]) {                                              // outra pilha: cita as correias dela
+        const regs = pilhaRegistros(placa[a]);
+        return nomesCorreias(regs).join(" / ") || (regs[0] && regs[0].material) || "Pilha";
+      }
       return null;                                                  // ponto sem nome (início de esteira curta)
     }).filter(Boolean);
   }
 
-  // material vigente da pilha: último registro da aba Correias com data <= fim do período
-  // (sem período ativo, o mais recente). Registro sem data vale desde sempre.
-  function pilhaMaterial(placa) {
+  // registros vigentes da pilha (uma linha da aba Correias por correia): os de data mais
+  // recente até o fim do período (sem período ativo, os últimos). Sem data vale desde sempre.
+  function pilhaRegistros(placa) {
     const regs = (typeof MATERIAIS !== "undefined" && MATERIAIS[String(placa)]) || [];
     const limite = view.modo === "periodo" && view.fim ? view.fim : Infinity;
-    return regs.find((r) => { const t = toTs(r.data); return t === null || t <= limite; }) || null;
+    const validos = regs.filter((r) => { const t = toTs(r.data); return t === null || t <= limite; });
+    return validos.filter((r) => r.data === validos[0].data);
+  }
+
+  function nomesCorreias(regs) {
+    return [...new Set(regs.map((r) => r.correia).filter(Boolean))];
+  }
+
+  function linhaPilha(rotulo, valor) {
+    return `<div class="eq-card__origem"><span>${rotulo}</span><strong>${valor}</strong></div>`;
+  }
+
+  // uma correia: Local, TC e placa em linhas separadas (o nome dela é o título do popup);
+  // duas ou mais: uma linha por correia ("Correia 1 · CB1 | TC 5 · Placa 5")
+  function linhasCorreias(regs) {
+    if (regs.length === 1) {
+      const r = regs[0];
+      return (r.local ? linhaPilha("Local", r.local) : "")
+        + (r.tc ? linhaPilha("TC", r.tc) : "")
+        + (r.placa ? linhaPilha("Nº da placa", r.placa) : "");
+    }
+    return regs.map((r) => {
+      const dados = [r.tc && `TC ${r.tc}`, r.placa && `Placa ${r.placa}`].filter(Boolean).join(" · ");
+      return linhaPilha([r.correia, r.local].filter(Boolean).join(" · "), dados || "—");
+    }).join("");
   }
 
   function buildPilhaHtml(n) {
-    const mat = pilhaMaterial(n.placa);
+    const regs = pilhaRegistros(n.placa);
+    const material = [...new Set(regs.map((r) => r.material).filter(Boolean))].join(" · ") || n.material || "";
+    const data = regs.length && regs[0].data !== "-" ? regs[0].data : null;
     const origens = pilhaOrigens(n.id);
-    const titulo = `Pilha ${String(n.placa).padStart(2, "0")}`;
+    // o número da pilha é controle interno e não aparece: o título é o nome da correia
+    const titulo = nomesCorreias(regs).join(" · ") || n.nome || "Pilha";
     return `
       <div class="eq-card">
         <div class="eq-card__head">
           <span class="eq-card__dot" style="background:#8a949f;border-radius:50%"></span>
           <span class="eq-card__title">${titulo}</span>
         </div>
+        ${n.nome && !material ? "" : `
         <div class="eq-card__grid eq-card__grid--single">
           <div class="eq-card__cell">
             <div class="eq-card__cell-label">Material</div>
-            ${mat && mat.material ? deckValueHtml(mat.material) : '<div class="eq-card__cell-value eq-card__cell-value--vazio">—</div>'}
+            ${material ? deckValueHtml(material) : '<div class="eq-card__cell-value eq-card__cell-value--vazio">—</div>'}
           </div>
-        </div>
-        <div class="eq-card__origem"><span>Origem</span><strong>${origens.join(" · ") || "—"}</strong></div>
-        ${mat && mat.placa ? `<div class="eq-card__origem"><span>Nº da placa</span><strong>${mat.placa}</strong></div>` : ""}
-        ${mat && mat.data !== "-" ? `<div class="eq-card__footer"><span>Última atualização</span><strong>${mat.data}</strong></div>` : ""}
+        </div>`}
+        ${linhaPilha("Origem", origens.join(" · ") || "—")}
+        ${linhasCorreias(regs)}
+        ${data ? `<div class="eq-card__footer"><span>Última atualização</span><strong>${data}</strong></div>` : ""}
       </div>
     `;
   }
@@ -522,6 +553,20 @@
       el.classList.remove("active");
       popup.classList.remove("visible");
     });
+  }
+
+  // nome do material de uma pilha (sem material, o nome da pilha, ex.: "Desligado")
+  function textoMaterial(n) {
+    const material = [...new Set(pilhaRegistros(n.placa).map((r) => r.material).filter(Boolean))].join(" · ");
+    return material || n.material || n.nome || "";
+  }
+
+  // legenda do material junto da pilha, no esquema (posição em ESQ_MAT; padrão: abaixo)
+  function legendaMaterial(n, g) {
+    const texto = textoMaterial(n);
+    if (!texto) return;
+    const [x, y, anchor] = ESQ_MAT[n.placa] || [0, 112, "middle"];
+    svgEl("text", { x, y, "text-anchor": anchor, class: "esq-txt-mat" }, g).textContent = texto;
   }
 
   function desenharEsquema() {
@@ -575,6 +620,7 @@
         svgEl("circle", { r: 26, fill: "#fff", stroke: COR.fluxo, "stroke-width": 9 }, g);
         svgEl("circle", { r: 76, fill: "transparent" }, g);   // área de passagem do mouse, maior que o desenho
         g.classList.add("esq-pilha");
+        legendaMaterial(n, g);
         attachHoverPilha(g, n);
         return;
       }
@@ -584,6 +630,7 @@
         svgEl("circle", { r: 26, fill: "#fff", stroke: COR.fluxo, "stroke-width": 9, class: "esq-juncao-ponto" }, g);
         svgEl("circle", { r: 76, fill: "transparent" }, g);
         g.classList.add("esq-pilha");
+        legendaMaterial(n, g);
         attachHoverPilha(g, n);
         return;
       }
@@ -623,8 +670,60 @@
         overlay.appendChild(el);
       });
     });
+    // rótulo "TC n" sobre cada correia que tem TC na planilha
+    Object.keys(TC_FOTO).forEach((k) => {
+      const n = porPlaca[k];
+      if (!n) return;
+      pilhaRegistros(n.placa).forEach((r) => {
+        const pos = TC_FOTO[k][r.local] || TC_FOTO[k]["*"];
+        if (!r.tc || !pos) return;
+        const el = document.createElement("div");
+        el.className = "tc-foto";
+        el.textContent = `TC ${r.tc}`;
+        el.style.left = `${pos[0]}%`;
+        el.style.top = `${pos[1]}%`;
+        attachHoverPilha(el, n);
+        overlay.appendChild(el);
+      });
+    });
   }
   desenharPilhasFoto();
+
+  // nome do material junto de cada pilha (sem material, usa o nome da pilha, ex.: "Desligado")
+  function desenharMateriaisFoto() {
+    ESQUEMA.nos.forEach((n) => {
+      const pos = n.placa && MAT_FOTO[n.placa];
+      if (!pos) return;
+      const texto = textoMaterial(n);
+      if (!texto) return;
+      const el = document.createElement("div");
+      el.className = "mat-foto";
+      el.textContent = texto;
+      el.style.left = `${pos[0]}%`;
+      el.style.top = `${pos[1]}%`;
+      attachHoverPilha(el, n);
+      overlay.appendChild(el);
+    });
+  }
+  desenharMateriaisFoto();
+
+  // botões que mostram/ocultam os nomes das TCs e dos materiais na foto aérea
+  const camadas = document.getElementById("camadas");
+  camadas.querySelectorAll(".camada-btn").forEach((b) => b.addEventListener("click", () => {
+    const ligado = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", ligado);
+    frame.classList.toggle(`sem-${b.dataset.camada}`, !ligado);
+    popup.classList.remove("visible");
+  }));
+  // rótulos de TC fixos: correias que não estão na aba Correias (só identificação, sem popup)
+  TC_FIXAS.forEach(([texto, x, y]) => {
+    const el = document.createElement("div");
+    el.className = "tc-foto tc-foto--fixa";
+    el.textContent = texto;
+    el.style.left = `${x}%`;
+    el.style.top = `${y}%`;
+    overlay.appendChild(el);
+  });
 
   // ---- alternância Foto aérea / Esquema ----
   const btnVisao = document.querySelectorAll(".view-btn");
@@ -636,10 +735,80 @@
     frame.classList.toggle("modo-esquema", esquema);
     btnVisao.forEach((b) => b.classList.toggle("active", b.dataset.visao === modo));
     esqLegenda.hidden = !esquema;
+    camadas.querySelector('[data-camada="tc"]').hidden = esquema;   // TCs só existem na foto
     popup.classList.remove("visible");
   }
   btnVisao.forEach((b) => b.addEventListener("click", () => definirVisao(b.dataset.visao)));
   fundoChk.addEventListener("change", () => frame.classList.toggle("sem-fundo", !fundoChk.checked));
+
+  // ---------------- Exportar PDF ----------------
+  // Usa a impressão do navegador ("Salvar como PDF"): sai a visão que está na tela, com
+  // os nomes ligados/desligados, o fundo e o filtro selecionado. Com filtro de histórico
+  // ou de período, as configurações vão numa segunda página.
+  const printCab = document.getElementById("print-cab");
+  const printAnexo = document.getElementById("print-anexo");
+  const tituloPagina = document.title;
+
+  function resumoConfig(c) {
+    if ((c.tipo || "").trim().toLowerCase() !== "britador") {
+      return `1º deck: ${c.deck1} | 2º deck: ${c.deck2} | 3º deck: ${c.deck3}`;
+    }
+    if ((c.nome || "").toUpperCase().includes("REMCO")) return `Velocidade: ${c.velocidade} | Configuração: ${c.configuracao}`;
+    return `Abertura: ${c.abertura}`;
+  }
+
+  // registro escolhido em "Por equipamento", se o painel estiver aberto nessa aba
+  function selecaoHistorico() {
+    if (!filterPanel.classList.contains("open") || paneEquip.hidden) return null;
+    return (HISTORICO[filterNome.value] || [])[Number(filterData.value)] || null;
+  }
+
+  function tabelaImpressao(titulo, colunas, linhas) {
+    return `<h2>${titulo}</h2><table><thead><tr>${colunas.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
+      linhas.map((l) => `<tr class="${l.destaque ? "destaque" : ""}">${l.celulas.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")
+    }</tbody></table>`;
+  }
+
+  function montarImpressao() {
+    const visao = frame.classList.contains("modo-esquema") ? "Fluxograma" : "Foto aérea";
+    const periodo = view.modo === "periodo";
+    const sel = periodo ? null : selecaoHistorico();
+    let filtro = "Configuração atual";
+    let anexo = "";
+    if (periodo) {
+      const rotulo = periodBannerText.textContent.replace("Visualizando ", "");
+      filtro = `Período: ${rotulo} · ${periodBannerHint.textContent}`;
+      const linhas = [];
+      Object.keys(view.itens).sort().forEach((num) => view.itens[num].forEach((it) => {
+        linhas.push(it.semRegistro
+          ? { celulas: [it.nome, "—", "Sem registro na planilha até esta data", "—", "—"] }
+          : {
+            destaque: it.mudancas > 0,
+            celulas: [it.card.nome, it.card.tipoEstagio, resumoConfig(it.card), it.card.data, it.mudancas || "—"],
+          });
+      }));
+      anexo = tabelaImpressao(`Configuração dos equipamentos — ${rotulo}`,
+        ["Equipamento", "Tipo · Estágio", "Configuração", "Registro de", "Alterações no período"], linhas);
+    } else if (sel) {
+      filtro = `Histórico: ${sel.nome} em ${sel.data}`;
+      anexo = tabelaImpressao("Configuração selecionada no histórico",
+        ["Equipamento", "Tipo · Estágio", "Configuração", "Registro de"],
+        [{ celulas: [sel.nome, sel.tipoEstagio, resumoConfig(sel), sel.data] }]);
+    }
+    const agora = new Date();
+    printCab.innerHTML = `<strong>Vila Rica · Planta de Beneficiamento — ${visao}</strong><span>${filtro}</span>`
+      + `<span>Emitido em ${fmtTs(agora.getTime())} ${agora.toTimeString().slice(0, 5)}</span>`;
+    printAnexo.innerHTML = anexo;
+    document.title = `Planta de Beneficiamento - ${visao} - ${fmtIso(agora.getTime())}`;   // nome sugerido do PDF
+  }
+
+  window.addEventListener("beforeprint", montarImpressao);
+  window.addEventListener("afterprint", () => { document.title = tituloPagina; });
+  document.getElementById("exportar-pdf").addEventListener("click", () => {
+    popup.classList.remove("visible");
+    montarImpressao();
+    window.print();
+  });
 
   // a página sempre abre no esquema; a foto aérea é a outra opção no alternador
   definirVisao("esquema");

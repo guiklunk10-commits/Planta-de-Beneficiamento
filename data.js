@@ -82,13 +82,13 @@ const EQUIPAMENTOS = {
     {
       "marcador": "05",
       "nome": "05 - Peneira OSM 9x36",
-      "data": "22/10/2026",
+      "data": "02/12/2026",
       "tipo": "Peneira",
       "tipoEstagio": "Peneira · Intermediária",
       "desativado": false,
       "deck1": "45 / 38 / 38",
       "deck2": "22",
-      "deck3": "6/6/5",
+      "deck3": "6/6/4",
       "abertura": "-",
       "velocidade": "-",
       "configuracao": "-"
@@ -114,13 +114,13 @@ const EQUIPAMENTOS = {
     {
       "marcador": "07",
       "nome": "07 - Metso CBS",
-      "data": "26/11/2026",
+      "data": "08/12/2026",
       "tipo": "Peneira",
       "tipoEstagio": "Peneira · Final",
       "desativado": false,
       "deck1": "2 filas 20 + 3 filas 25 + 5 filas 22",
-      "deck2": "6 filas 10 + 4 filas 12",
-      "deck3": "6 filas 5 + 3 filas 4",
+      "deck2": "10",
+      "deck3": "6 filas 5 + 4 filas 4",
       "abertura": "-",
       "velocidade": "-",
       "configuracao": "-"
@@ -260,13 +260,27 @@ const HISTORICO = {
     {
       "marcador": "07",
       "nome": "07 - Metso CBS",
+      "data": "08/12/2026",
+      "tipo": "Peneira",
+      "tipoEstagio": "Peneira · Final",
+      "desativado": false,
+      "deck1": "2 filas 20 + 3 filas 25 + 5 filas 22",
+      "deck2": "10",
+      "deck3": "6 filas 5 + 4 filas 4",
+      "abertura": "-",
+      "velocidade": "-",
+      "configuracao": "-"
+    },
+    {
+      "marcador": "07",
+      "nome": "07 - Metso CBS",
       "data": "26/11/2026",
       "tipo": "Peneira",
       "tipoEstagio": "Peneira · Final",
       "desativado": false,
       "deck1": "2 filas 20 + 3 filas 25 + 5 filas 22",
       "deck2": "6 filas 10 + 4 filas 12",
-      "deck3": "6 filas 5 + 3 filas 4",
+      "deck3": "6 filas 5 + 4 filas 4",
       "abertura": "-",
       "velocidade": "-",
       "configuracao": "-"
@@ -280,7 +294,7 @@ const HISTORICO = {
       "desativado": false,
       "deck1": "2 filas 20 + 3 filas 25 + 5 filas 22",
       "deck2": "8 filas 10 + 2 filas 12",
-      "deck3": "6 filas 5 + 3 filas 4",
+      "deck3": "6 filas 5 + 4 filas 4",
       "abertura": "-",
       "velocidade": "-",
       "configuracao": "-"
@@ -812,6 +826,20 @@ const HISTORICO = {
     {
       "marcador": "05",
       "nome": "05 - Peneira OSM 9x36",
+      "data": "02/12/2026",
+      "tipo": "Peneira",
+      "tipoEstagio": "Peneira · Intermediária",
+      "desativado": false,
+      "deck1": "45 / 38 / 38",
+      "deck2": "22",
+      "deck3": "6/6/4",
+      "abertura": "-",
+      "velocidade": "-",
+      "configuracao": "-"
+    },
+    {
+      "marcador": "05",
+      "nome": "05 - Peneira OSM 9x36",
       "data": "22/10/2026",
       "tipo": "Peneira",
       "tipoEstagio": "Peneira · Intermediária",
@@ -1285,12 +1313,53 @@ const HISTORICO = {
     }
   ]
 };
-// MATERIAIS: aba Correias (Pilha -> material/nº da placa, mais recente primeiro); usado nos popups das pilhas do esquema.
+// MATERIAIS: aba Correias (pilha -> material e correias que a alimentam); usado nos popups das pilhas do esquema.
 const MATERIAIS = {
-  "1": [
+  "5": [
     {
-      "material": "Rachão",
+      "material": "Brita 0",
       "placa": null,
+      "correia": "Correia 2",
+      "tc": "12",
+      "local": "CB1",
+      "data": "-"
+    }
+  ],
+  "6": [
+    {
+      "material": "Brita 1",
+      "placa": null,
+      "correia": "Correia 3",
+      "tc": "11",
+      "local": "CB1",
+      "data": "-"
+    }
+  ],
+  "4": [
+    {
+      "material": "Areia",
+      "placa": null,
+      "correia": "Correia 12",
+      "tc": "13",
+      "local": "CB1",
+      "data": "-"
+    }
+  ],
+  "13": [
+    {
+      "material": "Brita 2",
+      "placa": "5",
+      "correia": "Correia 1",
+      "tc": "5",
+      "local": "CB1",
+      "data": "-"
+    },
+    {
+      "material": "Brita 2",
+      "placa": "5",
+      "correia": "Correia 5",
+      "tc": "13",
+      "local": "CB2",
       "data": "-"
     }
   ],
@@ -1298,69 +1367,9 @@ const MATERIAIS = {
     {
       "material": "Pó de brita",
       "placa": null,
-      "data": "-"
-    }
-  ],
-  "3": [
-    {
-      "material": "Pulmão",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "4": [
-    {
-      "material": "Areia Industrial",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "5": [
-    {
-      "material": "3/8 ou Brita 0",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "6": [
-    {
-      "material": "7/8 ou Brita 1",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "7": [
-    {
-      "material": "Pulmão 4\"",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "8": [
-    {
-      "material": "Desligada",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "10": [
-    {
-      "material": "Pedrisco",
-      "placa": "16",
-      "data": "-"
-    }
-  ],
-  "11": [
-    {
-      "material": "Pó de brita",
-      "placa": "15",
-      "data": "-"
-    }
-  ],
-  "13": [
-    {
-      "material": "Pulmão Brita 2",
-      "placa": "5",
+      "correia": "Correia 19",
+      "tc": null,
+      "local": "CB1",
       "data": "-"
     }
   ],
@@ -1368,55 +1377,39 @@ const MATERIAIS = {
     {
       "material": "Brita 0",
       "placa": null,
+      "correia": "Correia 7",
+      "tc": "8",
+      "local": "CB2",
       "data": "-"
     }
   ],
   "15": [
     {
-      "material": "Brita 2",
-      "placa": null,
-      "data": "-"
-    }
-  ],
-  "16": [
-    {
-      "material": "Granilha",
-      "placa": "10",
-      "data": "-"
-    }
-  ],
-  "17": [
-    {
-      "material": "Areia",
-      "placa": "12",
-      "data": "-"
-    }
-  ],
-  "18": [
-    {
-      "material": "Filler",
-      "placa": "13",
-      "data": "-"
-    }
-  ],
-  "20": [
-    {
-      "material": "Brita 0",
-      "placa": "9",
-      "data": "-"
-    }
-  ],
-  "21": [
-    {
       "material": "Brita 1",
-      "placa": "8",
+      "placa": null,
+      "correia": "Correia 6",
+      "tc": "11",
+      "local": "CB2",
       "data": "-"
     }
   ],
-  "22": [
+  "10": [
     {
-      "material": "Pulmão",
-      "placa": null,
+      "material": "Pedrisco",
+      "placa": "16",
+      "correia": "Correia 13",
+      "tc": "18",
+      "local": "CB2",
+      "data": "-"
+    }
+  ],
+  "11": [
+    {
+      "material": "Pó de brita",
+      "placa": "15",
+      "correia": "Correia 10",
+      "tc": "20",
+      "local": "CB2",
       "data": "-"
     }
   ],
@@ -1424,6 +1417,89 @@ const MATERIAIS = {
     {
       "material": "Areia",
       "placa": null,
+      "correia": "Correia 16",
+      "tc": null,
+      "local": "CB2",
+      "data": "-"
+    }
+  ],
+  "7": [
+    {
+      "material": "Brita 4\"",
+      "placa": null,
+      "correia": "Correia 4B",
+      "tc": "5",
+      "local": "CB2",
+      "data": "-"
+    }
+  ],
+  "18": [
+    {
+      "material": "Filler",
+      "placa": "13",
+      "correia": "Correia 15",
+      "tc": "14",
+      "local": "CBA",
+      "data": "-"
+    }
+  ],
+  "16": [
+    {
+      "material": "Granilha",
+      "placa": "10",
+      "correia": "Correia 9",
+      "tc": "10",
+      "local": "CBA",
+      "data": "-"
+    }
+  ],
+  "20": [
+    {
+      "material": "Brita 0",
+      "placa": "9",
+      "correia": "Correia 8",
+      "tc": "7",
+      "local": "CBA",
+      "data": "-"
+    }
+  ],
+  "21": [
+    {
+      "material": "Brita 1",
+      "placa": "8",
+      "correia": "Correia 11B",
+      "tc": "6",
+      "local": "CBA",
+      "data": "-"
+    }
+  ],
+  "17": [
+    {
+      "material": "Areia",
+      "placa": "12",
+      "correia": "Correia 18",
+      "tc": "13",
+      "local": "CBA",
+      "data": "-"
+    }
+  ],
+  "3": [
+    {
+      "material": "Pulmão",
+      "placa": null,
+      "correia": null,
+      "tc": null,
+      "local": "CB1",
+      "data": "-"
+    }
+  ],
+  "22": [
+    {
+      "material": "Pulmão",
+      "placa": null,
+      "correia": null,
+      "tc": null,
+      "local": "CBA",
       "data": "-"
     }
   ]

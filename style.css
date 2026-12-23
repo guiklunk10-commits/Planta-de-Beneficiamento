@@ -50,6 +50,7 @@ html, body {
   width: 100%;
   height: 100%;
   z-index: 2;
+  container-type: inline-size;
 }
 
 .hotspot {
@@ -89,6 +90,60 @@ html, body {
   transform: translate(-50%, -50%) scale(1.35);
   border-color: #006cb7;
   box-shadow: 0 0 0 4px rgba(47, 122, 192, 0.35);
+}
+
+/* rotulo "TC n": mesmo padrao dos numeros dos equipamentos na foto
+   (texto regular escuro contornado de branco, proporcional a largura da imagem) */
+.tc-foto,
+.mat-foto {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.15em 0.25em;
+  color: #1f1f1f;
+  font: 400 max(8px, 0.95cqw)/1.2 "Noto Sans", "Open Sans", "Segoe UI", Arial, sans-serif;
+  text-shadow: 0.170em 0.000em 0 #fff,
+    0.157em 0.065em 0 #fff,
+    0.120em 0.120em 0 #fff,
+    0.065em 0.157em 0 #fff,
+    0.000em 0.170em 0 #fff,
+    -0.065em 0.157em 0 #fff,
+    -0.120em 0.120em 0 #fff,
+    -0.157em 0.065em 0 #fff,
+    -0.170em 0.000em 0 #fff,
+    -0.157em -0.065em 0 #fff,
+    -0.120em -0.120em 0 #fff,
+    -0.065em -0.157em 0 #fff,
+    -0.000em -0.170em 0 #fff,
+    0.065em -0.157em 0 #fff,
+    0.120em -0.120em 0 #fff,
+    0.157em -0.065em 0 #fff,
+    0.090em 0.000em 0 #fff,
+    0.064em 0.064em 0 #fff,
+    0.000em 0.090em 0 #fff,
+    -0.064em 0.064em 0 #fff,
+    -0.090em 0.000em 0 #fff,
+    -0.064em -0.064em 0 #fff,
+    -0.000em -0.090em 0 #fff,
+    0.064em -0.064em 0 #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tc-foto:hover,
+.tc-foto.active,
+.mat-foto:hover,
+.mat-foto.active {
+  z-index: 2;
+  color: #006cb7;
+}
+
+.tc-foto--fixa {
+  cursor: default;
+  pointer-events: none;
+}
+
+.frame.sem-tc .tc-foto,
+.frame.sem-material .mat-foto {
+  display: none;
 }
 
 @keyframes hotspot-pulse {
@@ -646,6 +701,33 @@ html, body {
   background: rgba(255, 255, 255, 0.16);
 }
 
+.view-switch__btns[hidden] { display: none; }
+
+.camada-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c9d0d8;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 13px;
+  cursor: pointer;
+}
+.camada-btn::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+.camada-btn:hover { color: #fff; }
+.camada-btn[aria-pressed="true"] { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.camada-btn[aria-pressed="true"]::before { background: currentColor; }
+
 .esq-legenda {
   position: absolute;
   right: 2.2%;
@@ -727,3 +809,74 @@ html, body {
 }
 
 .esq-pilha.active .esq-juncao-ponto { stroke: rgba(47, 122, 192, 0.85); }
+
+/* legenda do material junto das pilhas, no esquema */
+.esq-txt-mat {
+  font: 600 40px "Segoe UI", Inter, Roboto, Arial, sans-serif;
+  fill: #1a1f26;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+}
+.frame.sem-material .esq-txt-mat { display: none; }
+.camada-btn[hidden] { display: none; }
+
+.pdf-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 24, 29, 0.82);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.pdf-btn:hover { background: rgba(35, 41, 49, 0.92); }
+
+#print-cab,
+#print-anexo { display: none; }
+
+/* ---------- Impressão / exportar PDF (A4 paisagem) ---------- */
+@page { size: A4 landscape; margin: 8mm; }
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { width: auto; height: auto; overflow: visible; background: #fff; }
+
+  .view-switch, .filter-toggle, .filter-panel, .popup, .period-banner, .esq-legenda .lg-chk { display: none !important; }
+
+  #print-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 12px;
+    height: 12mm;
+    margin-bottom: 1.5mm;
+    border-bottom: 2px solid #006cb7;
+    color: #3b4550;
+    font-size: 9.5pt;
+    line-height: 1.25;
+  }
+  #print-cab strong { color: #006cb7; font-size: 12.5pt; }
+  #print-cab span:first-of-type { order: 3; width: 100%; }
+
+  .stage { display: block; width: auto; height: auto; }
+  .frame { width: 250mm; height: 176.8mm; max-width: none; max-height: none; margin: 0 auto; overflow: hidden; break-inside: avoid; }
+  #planta-img { width: 100%; height: 100%; max-width: none; max-height: none; }
+  .hotspot.filter-highlight { animation: none; opacity: 0.55; }
+  .esq-node.filter-highlight .esq-halo { animation: none; }
+  .esq-legenda { box-shadow: none; }
+
+  #print-anexo:not(:empty) { display: block; break-before: page; color: #1a1f26; font-size: 9pt; }
+  #print-anexo h2 { margin: 0 0 4mm; font-size: 13pt; color: #006cb7; }
+  #print-anexo table { width: 100%; border-collapse: collapse; }
+  #print-anexo th, #print-anexo td { border: 1px solid #c9d0d8; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  #print-anexo th { background: #eef2f6; }
+  #print-anexo tr { break-inside: avoid; }
+  #print-anexo tr.destaque td { background: #e6f1fa; font-weight: 600; }
+}
